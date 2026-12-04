@@ -168,7 +168,7 @@
   }
   const PLOT_CFG = { responsive: true, displaylogo: false, modeBarButtonsToRemove: ['lasso2d', 'select2d', 'autoScale2d'] };
   function draw(root) {
-    if (!window.Plotly) { root.querySelectorAll('.plot').forEach(d => { d.innerHTML = '<p class="empty">The plotting library could not load. Check your connection and reload.</p>'; }); return; }
+    if (!window.Plotly) { root.querySelectorAll('.plot').forEach(d => { d.innerHTML = '<p class="empty">The plotting library (vendor/plotly-2.35.2.min.js) could not load. Reload the page; if this persists, the vendor folder is missing from the site.</p>'; }); return; }
     const pending = [...root.querySelectorAll('.plot')];
     const io = new IntersectionObserver(ents => ents.forEach(e => {
       if (!e.isIntersecting) return; io.unobserve(e.target);

@@ -44,8 +44,8 @@ cd webapp && python3 -m http.server 8000
 ```
 
 then browse to http://localhost:8000. Opening the file directly (`file://`) also works, except for the
-built-in example data, which browsers block from `file://` pages. Plotly, jStat and JSZip are loaded from
-cdnjs, so an internet connection is needed.
+built-in example data, which browsers block from `file://` pages. Plotly 2.35.2, jStat 1.9.6 and JSZip 3.10.1 are bundled in
+`vendor/` (with their licenses), so the app needs no external server and also works offline.
 
 ### Online
 
@@ -67,6 +67,7 @@ js/analysis.js    per-cytoneme parameters (both modes)
 js/stats.js       descriptive stats, correlation, Mann-Whitney, Kruskal-Wallis, Welch, BH, LOESS, clustering
 js/plots.js       figure builders (Plotly), shared by screen and export
 js/app.js         interface
+vendor/           Plotly, jStat, JSZip (pinned versions, MIT licensed) bundled so no CDN is needed
 examples/         the four example files from Experiment_data_sample
 tests/            checks against R (see below)
 ```
