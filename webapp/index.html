@@ -72,8 +72,17 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .badge{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:1px 5px;background:var(--accent-soft);color:var(--accent);margin-right:4px}
 .badge.old{background:var(--panel);color:var(--muted);border:1px solid var(--line)}
 .groups{display:flex;flex-direction:column;gap:6px}
-.grp{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 8px}
+.grp{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 8px}
 .sw{width:14px;height:14px;border-radius:3px}
+.grp input[type=color]{width:22px;height:22px;padding:0;border:1px solid var(--line);border-radius:4px;background:none;cursor:pointer}
+details{border-top:1px solid var(--line);padding:8px 0 2px}
+details summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0 8px;list-style-position:inside}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 0 8px;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.swrow{display:flex;flex-wrap:wrap;gap:6px 14px}
+.swrow label{display:flex;align-items:center;gap:6px;font-size:14px}
+.swrow input[type=color]{width:28px;height:24px;padding:0;border:1px solid var(--line);border-radius:4px;background:none}
 .banner{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .warns{font-size:13px;color:var(--warn);background:var(--warn-soft);border-radius:8px;padding:10px 12px}
 .warns ul{margin:6px 0 0;padding-left:18px}
@@ -177,10 +186,63 @@ footer a,.methods a{color:var(--accent)}
         <label class="field"><span>Length unit</span><input type="text" id="uLen" value="µm"></label>
         <label class="field"><span>Time unit</span><input type="text" id="uTime" value="min"></label>
       </div>
-      <div class="row2">
-        <label class="field"><span>Group colours</span><select id="palette"><option value="default">Distinct</option><option value="viridis">Viridis (as in paper)</option></select></label>
-        <label class="field"><span>Correlation</span><select id="corrMethod"><option value="pearson">Pearson</option><option value="spearman">Spearman</option></select></label>
-      </div>
+      <label class="field"><span>Correlation</span><select id="corrMethod"><option value="pearson">Pearson</option><option value="spearman">Spearman</option></select></label>
+    </section>
+
+    <section class="box" aria-labelledby="h-style" id="styleBox">
+      <h2 id="h-style">4 · Graph style</h2>
+      <p class="hint" style="margin:-4px 0 10px">Applies to every figure on screen and in the downloads. Click a group's colour square above to set its colour.</p>
+      <details open><summary>Colours</summary>
+        <label class="field"><span>Group palette</span><select data-st="palette">
+          <option value="default">Distinct (colour-blind checked)</option><option value="okabe">Okabe-Ito (colour-blind safe)</option>
+          <option value="tableau">Tableau</option><option value="viridis">Viridis (as in paper)</option><option value="pastel">Pastel</option><option value="greys">Greyscale</option></select></label>
+        <label class="field"><span>Heatmap and map colour scale</span><select data-st="heatScale">
+          <option value="viridis">Viridis</option><option value="paper">Purple to yellow (as in paper)</option><option value="cividis">Cividis (colour-blind safe)</option>
+          <option value="magma">Magma</option><option value="plasma">Plasma</option><option value="inferno">Inferno</option><option value="blues">Blues</option><option value="greys">Greys</option></select></label>
+        <div class="field"><span>Motion state colours</span>
+          <div class="swrow"><label><input type="color" data-status="fwd">Extending</label><label><input type="color" data-status="stall">Stalled</label><label><input type="color" data-status="rev">Retracting</label></div></div>
+      </details>
+      <details><summary>Points</summary>
+        <label class="field"><span>Size: <output data-out="pointSize"></output> px</span><input type="range" min="2" max="18" step="1" data-st="pointSize"></label>
+        <label class="field"><span>Opacity: <output data-out="pointOpacity"></output></span><input type="range" min="0.1" max="1" step="0.05" data-st="pointOpacity"></label>
+        <label class="field"><span>Horizontal spread: <output data-out="jitter"></output></span><input type="range" min="0" max="0.8" step="0.02" data-st="jitter"></label>
+        <label class="check"><input type="checkbox" data-st="pointOutline">Outline around points</label>
+      </details>
+      <details><summary>Group comparison plots</summary>
+        <div class="checks">
+          <label class="check"><input type="checkbox" data-st="showViolin">Violin</label>
+          <label class="check"><input type="checkbox" data-st="showBox">Box plot</label>
+          <label class="check"><input type="checkbox" data-st="showPoints">Individual points</label>
+          <label class="check"><input type="checkbox" data-st="showMeans">Sample means</label>
+        </div>
+        <label class="field"><span>Fill opacity: <output data-out="violinOpacity"></output></span><input type="range" min="0.05" max="1" step="0.05" data-st="violinOpacity"></label>
+      </details>
+      <details><summary>Lines</summary>
+        <label class="field"><span>Line width: <output data-out="lineWidth"></output> px</span><input type="range" min="0.5" max="6" step="0.5" data-st="lineWidth"></label>
+        <label class="field"><span>Individual cytoneme lines opacity: <output data-out="traceOpacity"></output></span><input type="range" min="0" max="1" step="0.05" data-st="traceOpacity"></label>
+        <label class="check"><input type="checkbox" data-st="showFit">LOESS fit lines in scatter plots</label>
+      </details>
+      <details><summary>Text and background</summary>
+        <div class="row2">
+          <label class="field"><span>Font</span><select data-st="fontFamily"><option>Public Sans</option><option>Arial</option><option>Helvetica</option><option>Times New Roman</option><option>Georgia</option><option>Courier New</option></select></label>
+          <label class="field"><span>Font size: <output data-out="fontSize"></output></span><input type="range" min="9" max="24" step="1" data-st="fontSize"></label>
+        </div>
+        <label class="field"><span>Background</span><select data-st="background"><option value="page">Match page (light or dark)</option><option value="white">White (for publication)</option><option value="transparent">Transparent (for slides)</option></select></label>
+        <div class="checks">
+          <label class="check"><input type="checkbox" data-st="showTitle">Figure titles</label>
+          <label class="check"><input type="checkbox" data-st="showGrid">Grid lines</label>
+          <label class="check"><input type="checkbox" data-st="axisLines">Axis lines</label>
+        </div>
+      </details>
+      <details><summary>Export size</summary>
+        <div class="row2">
+          <label class="field"><span>Width (px)</span><input type="number" min="300" max="4000" step="10" data-st="exportWidth"></label>
+          <label class="field"><span>Height (px)</span><input type="number" min="200" max="4000" step="10" data-st="exportHeight"></label>
+        </div>
+        <label class="field"><span>PNG resolution: <output data-out="exportScale"></output>×</span><input type="range" min="1" max="6" step="1" data-st="exportScale"></label>
+        <small class="hint" id="dpiHint"></small>
+      </details>
+      <div class="btns" style="justify-content:flex-start;margin-top:12px"><button class="small" id="resetStyle">Reset graph style</button></div>
     </section>
     <div id="warns"></div>
   </aside>

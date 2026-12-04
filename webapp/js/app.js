@@ -18,18 +18,25 @@
   try { Object.assign(state.s, JSON.parse(localStorage.getItem('cda-settings') || '{}')); } catch (e) { /* storage unavailable */ }
   state.s.mode = 'corrected';
   const saveSettings = () => { try { localStorage.setItem('cda-settings', JSON.stringify(state.s)); } catch (e) { /* ignore */ } };
+  // graph style (colours, sizes, fonts...) kept per viewer
+  state.style = JSON.parse(JSON.stringify(CA.STYLE_DEFAULTS));
+  try { const saved = JSON.parse(localStorage.getItem('cda-style') || 'null'); if (saved) Object.assign(state.style, saved); else if (state.s.palette) state.style.palette = state.s.palette; } catch (e) { /* storage unavailable */ }
+  const saveStyle = () => { try { localStorage.setItem('cda-style', JSON.stringify(state.style)); } catch (e) { /* ignore */ } };
 
   // ---------- theme for figures ----------
+  const LIGHT = { '--bg': '#ffffff', '--ink': '#0f1a14', '--muted': '#56645c', '--grid': '#e8ecea', '--axis': '#9aa6a0', '--neg': '#d6604d', '--mid': '#efefef', '--pos': '#2c7bb6', '--fwd': '#00a383', '--rev': '#f47230', '--stall': '#b9c0bd',
+    '--s1': '#257de0', '--s2': '#f47230', '--s3': '#00b894', '--s4': '#f2a600', '--s5': '#ee7fac', '--s6': '#008a17', '--s7': '#6a4ce2', '--s8': '#ec4647' };
   function theme() {
     const cs = getComputedStyle(document.documentElement);
-    const v = n => cs.getPropertyValue(n).trim();
+    const white = state.style.background === 'white';
+    const v = n => (white ? LIGHT[n] : cs.getPropertyValue(n).trim());
     return {
       bg: v('--bg'), ink: v('--ink'), muted: v('--muted'), grid: v('--grid'), axis: v('--axis'),
       neg: v('--neg'), mid: v('--mid'), pos: v('--pos'), fwd: v('--fwd'), rev: v('--rev'), stall: v('--stall'),
       series: [1, 2, 3, 4, 5, 6, 7, 8].map(i => v('--s' + i)), font: '"Public Sans", system-ui, sans-serif',
     };
   }
-  const ctx = () => CA.makeCtx(theme(), state.res, { groupOrder: state.groupOrder, palette: state.s.palette, units: { length: state.s.uLen, time: state.s.uTime } });
+  const ctx = () => CA.makeCtx(theme(), state.res, { groupOrder: state.groupOrder, style: state.style, units: { length: state.s.uLen, time: state.s.uTime } });
 
   // ---------- loading files ----------
   let uid = 0;
@@ -118,8 +125,8 @@
   function renderGroups() {
     const c = ctx();
     $('#groupBox').hidden = !state.groupOrder.length;
-    $('#groups').innerHTML = state.groupOrder.map((g, i) => `<div class="grp"><span class="sw" style="background:${c.color(g)}"></span><span>${esc(g)}</span>
-      <button class="icon" data-up="${i}" ${i ? '' : 'disabled'} aria-label="Move ${esc(g)} up">▲</button><button class="icon" data-down="${i}" ${i < state.groupOrder.length - 1 ? '' : 'disabled'} aria-label="Move ${esc(g)} down">▼</button></div>`).join('');
+    $('#groups').innerHTML = state.groupOrder.map((g, i) => `<div class="grp"><input type="color" value="${c.color(g)}" data-gcolor="${esc(g)}" aria-label="Colour of ${esc(g)}" title="Change the colour of ${esc(g)}"><span>${esc(g)}</span>
+ <button class="icon" data-up="${i}" ${i ? '' : 'disabled'} aria-label="Move ${esc(g)} up">▲</button><button class="icon" data-down="${i}" ${i < state.groupOrder.length - 1 ? '' : 'disabled'} aria-label="Move ${esc(g)} down">▼</button></div>`).join('');
   }
   function renderWarnings() {
     const w = state.res ? state.res.warnings : [];
@@ -130,7 +137,7 @@
     $('#stallRel').checked = s.stallMode === 'relative'; $('#stallAbsR').checked = s.stallMode === 'absolute';
     $('#factor').value = s.factor; $('#factorOut').textContent = (+s.factor).toFixed(2);
     $('#stallAbs').value = s.stallAbs; $('#factorField').hidden = s.stallMode !== 'relative'; $('#absField').hidden = s.stallMode !== 'absolute';
-    $('#uLen').value = s.uLen; $('#uTime').value = s.uTime; $('#palette').value = s.palette; $('#corrMethod').value = s.corrMethod;
+    $('#uLen').value = s.uLen; $('#uTime').value = s.uTime; $('#corrMethod').value = s.corrMethod;
   }
 
   // ---------- tabs ----------
@@ -178,11 +185,14 @@
     }), { rootMargin: '300px' });
     pending.forEach(d => io.observe(d));
   }
-  function exportSize(fig) { return { width: 900, height: fig.layout.height || 700 }; }
+  function exportSize(fig) {
+    const st = state.style; const w = +st.exportWidth || 900;
+    return { width: w, height: fig.layout.height ? Math.round(fig.layout.height * w / 900) : (+st.exportHeight || 700) };
+  }
   function download(id, format) {
     const fig = figs.get(id); const el = document.getElementById(id);
     const sz = exportSize(fig);
-    Plotly.downloadImage(el, { format, filename: fig.name, width: sz.width, height: sz.height, scale: format === 'png' ? 3 : 1 });
+    Plotly.downloadImage(el, { format, filename: fig.name, width: sz.width, height: sz.height, scale: format === 'png' ? +state.style.exportScale || 3 : 1 });
   }
 
   const opt = (list, sel) => list.map(p => `<option value="${p.key}" ${p.key === sel ? 'selected' : ''}>${esc(p.label)}</option>`).join('');
@@ -434,7 +444,7 @@
       for (let i = 0; i < figsAll.length; i++) {
         const [path, fig] = figsAll[i]; prog.textContent = `Rendering figure ${i + 1} of ${figsAll.length}…`;
         const sz = exportSize(fig); const layout = Object.assign({}, fig.layout, { width: sz.width, height: sz.height });
-        const png = await Plotly.toImage({ data: fig.data, layout }, { format: 'png', width: sz.width, height: sz.height, scale: 3 });
+        const png = await Plotly.toImage({ data: fig.data, layout }, { format: 'png', width: sz.width, height: sz.height, scale: +state.style.exportScale || 3 });
         zip.file(path + '.png', png.split(',')[1], { base64: true });
         const svg = await Plotly.toImage({ data: fig.data, layout }, { format: 'svg', width: sz.width, height: sz.height });
         zip.file(path + '.svg', decodeURIComponent(svg.replace(/^data:image\/svg\+xml,/, '')));
@@ -511,15 +521,38 @@
   $('#stallAbs').addEventListener('change', e => setS('stallAbs', Math.max(0, +e.target.value || 0)));
   $('#uLen').addEventListener('change', e => setS('uLen', e.target.value.trim() || 'µm', false));
   $('#uTime').addEventListener('change', e => setS('uTime', e.target.value.trim() || 'min', false));
-  $('#palette').addEventListener('change', e => setS('palette', e.target.value, false));
+  // ---------- graph style controls ----------
+  function syncStyleUI() {
+    const st = state.style; const T = theme();
+    document.querySelectorAll('[data-st]').forEach(el => {
+      const k = el.dataset.st; if (el.type === 'checkbox') el.checked = !!st[k]; else el.value = st[k];
+    });
+    document.querySelectorAll('[data-out]').forEach(o => { o.textContent = st[o.dataset.out]; });
+    document.querySelectorAll('[data-status]').forEach(el => { el.value = (st.status && st.status[el.dataset.status]) || T[el.dataset.status]; });
+    const w = +st.exportWidth || 900, sc = +st.exportScale || 3;
+    $('#dpiHint').textContent = `PNG files are ${w * sc} px wide: about ${Math.round(w * sc / 6.85)} dpi at full page width (17.4 cm) or ${Math.round(w * sc / 3.35)} dpi in one column (8.5 cm).`;
+  }
+  const restyle = () => { saveStyle(); syncStyleUI(); render(); };
+  document.addEventListener('input', e => {
+    const el = e.target; if (!el.dataset || !el.dataset.st || el.type !== 'range') return;
+    const o = document.querySelector(`[data-out="${el.dataset.st}"]`); if (o) o.textContent = el.value;
+  });
+  document.addEventListener('change', e => {
+    const el = e.target; const d = el.dataset || {};
+    if (d.st) { state.style[d.st] = el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number') ? +el.value : el.value; restyle(); }
+    else if (d.status) { state.style.status = Object.assign({}, state.style.status, { [d.status]: el.value }); restyle(); }
+    else if (d.gcolor !== undefined) { state.style.custom = Object.assign({}, state.style.custom, { [d.gcolor]: el.value }); restyle(); }
+  });
+  $('#resetStyle').addEventListener('click', () => { state.style = JSON.parse(JSON.stringify(CA.STYLE_DEFAULTS)); restyle(); });
   $('#corrMethod').addEventListener('change', e => setS('corrMethod', e.target.value, false));
   // redraw figures when the theme changes
   const mq = window.matchMedia('(prefers-color-scheme: dark)');
-  const rethemed = () => { if (state.res) render(); };
+  const rethemed = () => { syncStyleUI(); if (state.res) render(); };
   mq.addEventListener && mq.addEventListener('change', rethemed);
   new MutationObserver(rethemed).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   CA.app = { state, allFigures, exportSize };
   syncSettingsUI();
+  syncStyleUI();
   loadExamples();
 }

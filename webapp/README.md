@@ -21,6 +21,27 @@ Group and sample come from the file (plugin v2), from the folder name (when the 
 group, as the R script required), or from the `Group_Sample_N` file name. Every group and sample can be
 edited and reordered in the page; there is no `Group_order` to type.
 
+## Graph style
+
+The **Graph style** panel changes every figure, on screen and in the PNG/SVG/ZIP downloads:
+
+* **Colours:**
+  * group palette: Distinct, Okabe-Ito and Cividis are colour-blind safe; Viridis matches the paper
+  * a colour picker for each group (the square next to its name)
+  * the heatmap and map colour scale
+  * the colours of the extending, stalled and retracting states
+* **Points:** size, opacity, horizontal spread and outline.
+* **Group comparison plots:** show or hide the violin, box plot, individual points and sample means, and set the fill opacity.
+* **Lines:** line width, opacity of the individual cytoneme lines, and LOESS fit lines on or off.
+* **Text and background:**
+  * font and font size
+  * figure titles, grid lines and axis lines on or off
+  * background: match the page, white for publication, or transparent for slides
+* **Export size:** width and height in pixels, and the PNG resolution multiplier, with the resulting dpi
+  shown for one- and two-column figures.
+
+Choices are remembered in the browser. *Reset graph style* restores the defaults.
+
 ## Calculation
 
 For each cytoneme, the step size is the change in length between consecutive time points. Each step is
