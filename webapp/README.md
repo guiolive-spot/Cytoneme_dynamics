@@ -26,9 +26,9 @@ edited and reordered in the page; there is no `Group_order` to type.
 The **Graph style** panel changes every figure, on screen and in the PNG/SVG/ZIP downloads:
 
 * **Colours:**
-  * group palette: Distinct, Okabe-Ito and Cividis are colour-blind safe; Viridis matches the paper
+  * group palette: Distinct (colour-blind checked), Okabe-Ito (colour-blind safe), Tableau, Viridis (as in the paper), Pastel or Greyscale
   * a colour picker for each group (the square next to its name)
-  * the heatmap and map colour scale
+  * the heatmap and map colour scale: Viridis, Purple to yellow (as in the paper), Cividis (colour-blind safe), Magma, Plasma, Inferno, Blues or Greys
   * the colours of the extending, stalled and retracting states
 * **Points:** size, opacity, horizontal spread and outline.
 * **Group comparison plots:** show or hide the violin, box plot, individual points and sample means, and set the fill opacity.

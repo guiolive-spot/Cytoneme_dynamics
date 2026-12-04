@@ -12,6 +12,8 @@ please cite the paper above.
 
 **Web app:** https://guiolive-spot.github.io/Cytoneme_dynamics/
 
+**Tutorial (PDF):** [docs/Cytoneme_Analysis_v2_Tutorial.pdf](docs/Cytoneme_Analysis_v2_Tutorial.pdf). It covers plugin installation, tracing, moving the files and analysis in the web app.
+
 ## Version 2
 
 * **[`fiji-plugin/`](fiji-plugin/)**: *Cytoneme Analyzer*, a Fiji/ImageJ plugin that replaces the macro toolset.
