@@ -201,16 +201,32 @@
     return CA.hclustOrder(vecs).map(i => cs[i]);
   }
 
+  // Time range over all time-lapse groups of the experiment, so per-group heatmaps share one x axis.
+  function sharedTimeRange(ctx, tk) {
+    const key = '_range_' + tk;
+    if (ctx[key]) return ctx[key];
+    let min = Infinity, max = -Infinity;
+    ctx.res.cytonemes.filter(c => ctx.groups.includes(c.Genotype)).forEach(c => c.series.forEach(s => {
+      if (s[tk] < min) min = s[tk]; if (s[tk] > max) max = s[tk];
+    }));
+    if (!isFinite(min)) { min = 0; max = 1; }
+    const dts = ctx.res.perSample.filter(p => ctx.groups.includes(p.group) && p.frameInterval).map(p => p.frameInterval);
+    const pad = (dts.length ? Math.max(...dts) : 1) / 2;
+    return (ctx[key] = { min, max, pad });
+  }
+
   function heatFig(ctx, g, kind, axis) {
     const cs = orderedCyts(ctx, g);
     const T = ctx.T; const tk = axis === 'abs' ? 'time' : 'rel';
     const dt = Math.min(...ctx.res.perSample.filter(p => p.group === g && p.frameInterval).map(p => p.frameInterval)) || 1;
-    const xs = new Set(); cs.forEach(c => c.series.forEach(s => xs.add(+(s[tk] / dt).toFixed(0))));
-    const cols = [...xs].sort((a, b) => a - b); const colIdx = new Map(cols.map((v, i) => [v, i]));
+    // one regular column per frame interval, spanning the time range shared by every group
+    const R = sharedTimeRange(ctx, tk);
+    const c0 = Math.round(R.min / dt), c1 = Math.round(R.max / dt);
+    const cols = Array.from({ length: Math.max(1, c1 - c0 + 1) }, (_, i) => c0 + i); const colIdx = new Map(cols.map((v, i) => [v, i]));
     const z = cs.map(() => cols.map(() => null)); const hv = cs.map(() => cols.map(() => ''));
     const STATUS = { FWD: 0, STALL: 1, REV: 2 };
     cs.forEach((c, r) => c.series.forEach(s => {
-      const j = colIdx.get(+(s[tk] / dt).toFixed(0));
+      const j = colIdx.get(Math.round(s[tk] / dt)); if (j === undefined) return;
       const v = kind === 'length' ? s.length : kind === 'step' ? s.step : (s.status ? STATUS[s.status] : null);
       z[r][j] = v;
       hv[r][j] = `ID ${c.CytonemeID} · sample ${c.Sample}<br>t ${fmt(s[tk])} ${ctx.ui.units.time}<br>length ${fmt(s.length)}<br>step ${fmt(s.step)}<br>${s.status || 'start'}`;
@@ -234,7 +250,7 @@
       data: [Object.assign({ type: 'heatmap', z, x, y: cs.map((c, i) => i), hovertext: hv, hoverinfo: 'text', xgap: 0, ygap: cs.length < 60 ? 1 : 0 }, trace)],
       layout: baseLayout(ctx, {
         title: { text: `${title} · ${g}` }, margin: { t: 52 }, height: Math.max(320, Math.min(900, 120 + cs.length * 9)),
-        xaxis: { title: { text: `${axis === 'abs' ? 'Time' : 'Time since first trace'} (${ctx.ui.units.time})` }, showgrid: false },
+        xaxis: { title: { text: `${axis === 'abs' ? 'Time' : 'Time since first trace'} (${ctx.ui.units.time})` }, showgrid: false, range: [R.min - R.pad, R.max + R.pad], autorange: false },
         yaxis: { title: { text: `Cytonemes (n=${cs.length}, clustered)` }, showticklabels: false, showgrid: false, ticks: '', autorange: 'reversed' },
       }),
     };
