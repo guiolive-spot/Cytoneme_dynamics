@@ -1,4 +1,16 @@
-# Cytoneme_dynamics
+# Cytoneme_dynamics (version 2)
+
+An upgrade of the **Cytoneme Analysis tool** published with:
+
+> Barbosa, G.O. & Kornberg, T.B. (2022). Protocol for ex vivo time lapse imaging of *Drosophila melanogaster*
+> cytonemes. *STAR Protocols* 3, 101138. https://doi.org/10.1016/j.xpro.2022.101138
+
+The original tool (ImageJ macro and R pipeline) is at https://github.com/gbarbosabio/Cytoneme_dynamics
+(Zenodo: https://doi.org/10.5281/zenodo.5787143). This repository keeps that history and adds a Fiji
+plugin and a web app that do the same job more easily and with more measurements. If you use these tools,
+please cite the paper above.
+
+**Web app:** https://guiolive-spot.github.io/Cytoneme_dynamics/
 
 ## Version 2
 
@@ -7,7 +19,7 @@
   sessions save automatically and can be resumed. Measuring the same frame twice replaces the earlier trace,
   and a built-in Z projection removes the manual preparation step. Each trace also gets extra morphometrics:
   tortuosity, direction and intensity. Install by dropping the jar into `Fiji.app/plugins`.
-* **[`webapp/`](webapp/)**: *Cytoneme Dynamics Analyzer*, a web page that replaces the RStudio step. Drop the
+* **[`webapp/`](webapp/)**: *Cytoneme Dynamics Analyzer* ([open it](https://guiolive-spot.github.io/Cytoneme_dynamics/)), a web page that replaces the RStudio step. Drop the
   measurement files and get all the original graphs plus statistics and new dynamics plots. It runs in the
   browser and nothing is uploaded. It reads both the new plugin files and the files of the original macro.
 * [`docs/DATA_FORMAT.md`](docs/DATA_FORMAT.md): the file format shared by the two tools.

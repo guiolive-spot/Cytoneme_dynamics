@@ -47,10 +47,16 @@ then browse to http://localhost:8000. Opening the file directly (`file://`) also
 built-in example data, which browsers block from `file://` pages. Plotly, jStat and JSZip are loaded from
 cdnjs, so an internet connection is needed.
 
-### Publish on GitHub Pages
+### Online
 
-In the repository settings choose **Pages → Deploy from a branch**, select the branch and the `/ (root)`
-folder. The app is then at `https://<user>.github.io/Cytoneme_dynamics/webapp/`.
+The app is published with GitHub Pages at https://guiolive-spot.github.io/Cytoneme_dynamics/ (the root
+`index.html` forwards to `webapp/`). Pages is set to **Deploy from a branch**, `main`, `/ (root)`.
+
+## Origin and citation
+
+This app replaces the R/RStudio pipeline of the original Cytoneme Analysis tool
+(https://github.com/gbarbosabio/Cytoneme_dynamics), published with Barbosa & Kornberg (2022), *STAR Protocols*
+3, 101138, https://doi.org/10.1016/j.xpro.2022.101138. Please cite that paper when you use it.
 
 ## Files
 

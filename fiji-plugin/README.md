@@ -1,7 +1,8 @@
 # Cytoneme Analyzer (Fiji / ImageJ plugin)
 
 Cytoneme Analyzer is a Java plugin for manually tracing cytonemes and filopodia in time-lapse movies and static
-images. It replaces the `Cytoneme.ijm` macro toolset: you get one control panel, a measurement table you
+images. It replaces the `Cytoneme.ijm` macro toolset of the original Cytoneme Analysis tool
+(https://github.com/gbarbosabio/Cytoneme_dynamics, Barbosa & Kornberg 2022, https://doi.org/10.1016/j.xpro.2022.101138): you get one control panel, a measurement table you
 can edit, and automatic saving. The output is the v2 CSV described in [`../docs/DATA_FORMAT.md`](../docs/DATA_FORMAT.md).
 
 ![Control panel next to the sample movie](docs/screenshot.png)
