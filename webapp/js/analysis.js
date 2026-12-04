@@ -25,7 +25,7 @@
     { key: 'Average_speed', label: 'Average speed', unit: 'V', desc: 'Total displacement divided by lifetime.' },
     { key: 'FWD_Speed', label: 'Extension speed', unit: 'V', desc: 'Forward displacement divided by time spent extending.' },
     { key: 'REV_Speed', label: 'Retraction speed', unit: 'V', desc: 'Reverse displacement divided by time spent retracting.' },
-    { key: 'Lifetime', label: 'Lifetime', unit: 'T', desc: 'Corrected: time from the first to the last tracked time point. Original script: time of the last time point since the start of the movie.' },
+    { key: 'Lifetime', label: 'Lifetime', unit: 'T', desc: 'Time from the first to the last tracked time point.' },
   ];
   const EXTRA = [
     { key: 'Mean_length', label: 'Mean length', unit: 'L', desc: 'Mean length over the time points where the cytoneme is present (length > 0).' },

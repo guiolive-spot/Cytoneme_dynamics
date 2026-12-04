@@ -16,6 +16,7 @@
     v: { param: 'Lifetime', x: 'Lifetime', y: 'Total_Displacement', heatGroup: null, heatAxis: 'rel', align: 'start', corrScope: 'all', mapFile: null, sparam: 'Length' },
   };
   try { Object.assign(state.s, JSON.parse(localStorage.getItem('cda-settings') || '{}')); } catch (e) { /* storage unavailable */ }
+  state.s.mode = 'corrected';
   const saveSettings = () => { try { localStorage.setItem('cda-settings', JSON.stringify(state.s)); } catch (e) { /* ignore */ } };
 
   // ---------- theme for figures ----------
@@ -126,14 +127,10 @@
   }
   function syncSettingsUI() {
     const s = state.s;
-    $('#modeC').checked = s.mode === 'corrected'; $('#modeO').checked = s.mode === 'original';
     $('#stallRel').checked = s.stallMode === 'relative'; $('#stallAbsR').checked = s.stallMode === 'absolute';
     $('#factor').value = s.factor; $('#factorOut').textContent = (+s.factor).toFixed(2);
     $('#stallAbs').value = s.stallAbs; $('#factorField').hidden = s.stallMode !== 'relative'; $('#absField').hidden = s.stallMode !== 'absolute';
     $('#uLen').value = s.uLen; $('#uTime').value = s.uTime; $('#palette').value = s.palette; $('#corrMethod').value = s.corrMethod;
-    $('#modeHint').textContent = s.mode === 'corrected'
-      ? 'Lifetime = last − first time point; speeds use the time actually spent in each state; reused IDs are split. Recommended.'
-      : 'Reproduces the published R script exactly, including Lifetime = time of disappearance since the movie start.';
   }
 
   // ---------- tabs ----------
@@ -227,7 +224,7 @@
   function tabCompare(P) {
     const c = ctx(); const k = state.v.param;
     P.innerHTML = `<div class="panel">
-      <div class="toolbar">${sel('selParam', 'Parameter', `<optgroup label="Original pipeline">${opt(CA.PARAMS, k)}</optgroup><optgroup label="New">${opt(CA.EXTRA, k)}</optgroup>`)}</div>
+      <div class="toolbar">${sel('selParam', 'Parameter', `<optgroup label="Core parameters">${opt(CA.PARAMS, k)}</optgroup><optgroup label="Additional">${opt(CA.EXTRA, k)}</optgroup>`)}</div>
       <p class="note" style="margin:-6px 0 0">${esc(c.pinfo(k).desc)}</p>
       <div class="grid2" style="align-items:start">${card(CA.violinFig(c, k), '', 'Violin + box; small markers are cytonemes, marker shape = sample.')}<div>${statsBlock(state.res.cytonemes, 'Genotype', k, c.groups)}</div></div>
       <h3>All parameters</h3>
@@ -250,7 +247,7 @@
       ${card(CA.scatterFig(c, v.x, v.y), '', 'Dashed lines: LOESS fit per group (span 0.75, as ggplot geom_smooth).')}
       <h3>Correlation between parameters</h3>
       <div class="toolbar">${sel('selScope', 'Cytonemes', scopes.map(([k, l]) => `<option value="${esc(k)}" ${k === v.corrScope ? 'selected' : ''}>${esc(l)}</option>`).join(''))}</div>
-      ${card(CA.corrFig(c, rows, useKeys, scopeLabel, state.s.corrMethod, state.s.mode === 'original' ? 'complete' : 'pairwise'), 'tall', state.s.mode === 'original' ? 'Complete cases only, like corrplot in the R script.' : 'Pairwise complete observations; hover for n.')}
+      ${card(CA.corrFig(c, rows, useKeys, scopeLabel, state.s.corrMethod, 'pairwise'), 'tall', 'Pairwise complete observations; hover for n.')}
     </div>`;
     $('#selX').onchange = e => { v.x = e.target.value; render(); };
     $('#selY').onchange = e => { v.y = e.target.value; render(); };
@@ -275,7 +272,7 @@
       <h3>Length over time</h3>
       <div class="toolbar">${sel('selAl', 'Align cytonemes at', `<option value="start" ${v.align === 'start' ? 'selected' : ''}>First trace</option><option value="peak" ${v.align === 'peak' ? 'selected' : ''}>Maximum length</option>`)}</div>
       ${card(CA.trajFig(c, v.align), '', 'Thin lines: individual cytonemes. Bands: 95% confidence interval of the mean, shown where ≥ 20% of cytonemes contribute.')}
-      <div class="grid2">${card(CA.stateBudgetFig(c), 'tall', '')}${card(CA.survivalFig(c), '', state.s.mode === 'original' ? 'Uses the original-script Lifetime; switch to Corrected for true lifetimes.' : 'Cytonemes already present at the first frame or still present at the last are censored.')}</div>
+      <div class="grid2">${card(CA.stateBudgetFig(c), 'tall', '')}${card(CA.survivalFig(c), '', 'Cytonemes already present at the first frame or still present at the last are censored.')}</div>
       ${card(CA.activityFig(c), '', 'Number of traced cytonemes longer than zero at each time point, per sample.')}
     </div>`;
     $('#selHG').onchange = e => { v.heatGroup = e.target.value; render(); };
@@ -392,7 +389,7 @@
       ALLP().forEach(p => out.push(['Graphs/' + p.key, CA.violinFig(c, p.key)]));
       CA.PARAMS.forEach(p => { if (p.key !== 'Lifetime') out.push([`Graphs/${p.key} vs. Lifetime`, CA.scatterFig(c, 'Lifetime', p.key)]); });
       CA.PARAMS.forEach(p => { if (p.key !== 'Total_Displacement') out.push([`Graphs/${p.key} vs. Total displacement`, CA.scatterFig(c, 'Total_Displacement', p.key)]); });
-      const use = state.s.mode === 'original' ? 'complete' : 'pairwise'; const keys = CA.PARAMS.map(p => p.key);
+      const use = 'pairwise'; const keys = CA.PARAMS.map(p => p.key);
       c.groups.forEach(g => {
         ['length', 'step', 'status'].forEach(k => ['abs', 'rel'].forEach(a => out.push([`${g}/${CA.heatFig(c, g, k, a).name}`, CA.heatFig(c, g, k, a)])));
         out.push([`${g}/CorPlot_combined_${g}`, CA.corrFig(c, r.cytonemes.filter(x => x.Genotype === g), keys, g, state.s.corrMethod, use)]);
@@ -454,7 +451,7 @@
   function methodsText() {
     const s = state.s; const r = state.res; const nS = r.perSample.length; const nC = r.cytonemes.length;
     const thr = s.stallMode === 'relative' ? `a step was classified as forward (extension) when it exceeded ${s.factor} times the cytoneme's mean absolute step, as reverse (retraction) when it was below −${s.factor} times that value, and as stalled otherwise` : `steps with an absolute length change ≤ ${s.stallAbs} ${s.uLen} were classified as stalled, larger positive and negative steps as extension and retraction`;
-    return `Cytonemes were traced manually from base to tip in every frame of maximum-intensity projections using the FIJI Cytoneme Analyzer (Barbosa and Kornberg, 2022). ${nC} cytonemes from ${nS} samples were analysed with the Cytoneme Dynamics Analyzer web application (${s.mode === 'original' ? 'original-script calculation' : 'corrected calculation'}). For each cytoneme, the step size was the change in length between consecutive time points; ${thr}. Lifetime was ${s.mode === 'original' ? 'the time of the last measured frame since the start of the movie' : 'the time between the first and the last tracked time point'}, and speeds were displacements divided by ${s.mode === 'original' ? '(number of steps + 1) × frame interval' : 'the time spent in the corresponding state'}. Groups were compared with two-sided Mann-Whitney U tests (Kruskal-Wallis for more than two groups, Benjamini-Hochberg correction for multiple comparisons) and, at the level of sample means, with Welch's t-test.`;
+    return `Cytonemes were traced manually from base to tip in every frame of maximum-intensity projections using the FIJI Cytoneme Analyzer (Barbosa and Kornberg, 2022). ${nC} cytonemes from ${nS} samples were analysed with the Cytoneme Dynamics Analyzer web application. For each cytoneme, the step size was the change in length between consecutive time points; ${thr}. Lifetime was the time between the first and the last tracked time point, and speeds were displacements divided by the time spent in the corresponding state. Groups were compared with two-sided Mann-Whitney U tests (Kruskal-Wallis for more than two groups, Benjamini-Hochberg correction for multiple comparisons) and, at the level of sample means, with Welch's t-test.`;
   }
   function tabMethods(P) {
     const c = ctx();
@@ -465,15 +462,13 @@
       <div class="scroll"><table class="stats"><thead><tr><th>Parameter</th><th>Unit</th><th>Definition</th></tr></thead><tbody>
       ${[...CA.PARAMS, ...CA.EXTRA].map(p => `<tr><td><b>${esc(p.label)}</b><br><code>${p.key}</code></td><td>${esc(c.unitText(p.unit))}</td><td>${esc(p.desc)}</td></tr>`).join('')}
       </tbody></table></div>
-      <h3>Corrected versus original calculation</h3>
+      <h3>Notes on the calculation</h3>
       <ul>
-        <li><b>Lifetime.</b> The R script uses the largest time value, i.e. when the cytoneme disappears counted from the start of the movie. A cytoneme traced from 8.4 to 17.9 min gets a lifetime of 17.9 min instead of 9.5 min. Average speed inherits this. Corrected mode uses last minus first time point.</li>
-        <li><b>Speeds.</b> The script divides each state's displacement by (number of steps + 1) × frame interval. Corrected mode divides by the time actually spent in that state and handles skipped frames.</li>
-        <li><b>Reused IDs.</b> Random IDs can collide; the script then drops the cytoneme. Corrected mode splits the trace where time jumps backwards and keeps the later of two measurements of the same frame.</li>
+        <li><b>Lifetime</b> is the time between the first and the last tracked time point of a cytoneme, including the zero-length points that mark its appearance and disappearance.</li>
+        <li><b>Speeds</b> divide each displacement by the time actually spent in that motion state, so skipped frames are handled.</li>
+        <li><b>Reused IDs.</b> When time jumps backwards within one ID, the trace is split into separate cytonemes. When the same frame was measured twice in a row, the later measurement is kept.</li>
         <li><b>Censoring.</b> Cytonemes already present in the first frame or still present in the last have unknown true lifetimes. They are flagged in the tables and shown as censored in the persistence plot.</li>
-        <li><b>Heatmaps.</b> The R script accumulates cytonemes across groups, so the heatmaps of later groups also contain earlier groups. Here every group has its own heatmap.</li>
       </ul>
-      <p class="note">Original-script mode reproduces the published R pipeline exactly on the example data (all 1,119 values of Combine_ALLgroups identical).</p>
       <h3>Cite</h3>
       <p>Barbosa GO, Kornberg TB (2022). Protocol for ex vivo time lapse imaging of <i>Drosophila melanogaster</i> cytonemes. <i>STAR Protocols</i> 3, 101138. <a href="https://doi.org/10.1016/j.xpro.2022.101138">doi:10.1016/j.xpro.2022.101138</a></p>
     </div>`;
@@ -510,7 +505,6 @@
     readFileList(out);
   });
   const setS = (k, v, rerun = true) => { state.s[k] = v; saveSettings(); syncSettingsUI(); rerun ? run() : render(); };
-  document.querySelectorAll('input[name=mode]').forEach(el => el.addEventListener('change', () => setS('mode', el.value)));
   document.querySelectorAll('input[name=stallMode]').forEach(el => el.addEventListener('change', () => setS('stallMode', el.value)));
   $('#factor').addEventListener('input', e => { $('#factorOut').textContent = (+e.target.value).toFixed(2); });
   $('#factor').addEventListener('change', e => setS('factor', +e.target.value));

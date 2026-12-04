@@ -21,25 +21,19 @@ Group and sample come from the file (plugin v2), from the folder name (when the 
 group, as the R script required), or from the `Group_Sample_N` file name. Every group and sample can be
 edited and reordered in the page; there is no `Group_order` to type.
 
-## Calculation modes
+## Calculation
 
-* **Original script** reproduces `Cytoneme_filipodia_dynamics_pipeline_ALLinONE.R` exactly. On the example data,
-  all 1,119 values of `Combine_ALLgroups` are identical (`tests/r_parity.test.js`).
-* **Corrected** (default) fixes the following in the R script:
-  * `Lifetime` was `max(Time)`, the time the cytoneme disappears counted from the start of the movie, not how
-    long it lived. A cytoneme traced from 8.4 to 17.85 min got 17.85 min instead of 9.45 min. `Average_speed`
-    inherits this.
-  * State speeds were divided by `(number of steps + 1) × frame interval`. They are now divided by the time
-    actually spent in that state, which also handles skipped frames.
-  * Cytonemes that share a random ID (one in the example data, ID 66418) were silently dropped. They are now
-    split where time jumps backwards. If the same frame was measured twice in a row, the later measurement
-    is kept.
-  * The heatmaps of the second and later groups also contained the cytonemes of earlier groups. Each group
-    now has its own heatmap.
-  * Cytonemes already present in the first frame or still present in the last are flagged as censored.
+For each cytoneme, the step size is the change in length between consecutive time points. Each step is
+classified as extension (FWD), retraction (REV) or stall, using either a threshold relative to the
+cytoneme's mean step (`FACTOR_STALL`, default 0.5) or a fixed length.
 
-The stall threshold can be the original relative one (`FACTOR_STALL` × the cytoneme's mean |step|) or a
-fixed length.
+* **Lifetime** is the time between the first and the last tracked time point.
+* **Speeds** divide each displacement by the time actually spent in that motion state, so skipped frames are
+  handled.
+* **Reused IDs** (possible with the macro's random IDs) are split into separate cytonemes where time jumps
+  backwards. If the same frame was measured twice in a row, the later measurement is kept.
+* **Heatmaps** are drawn per group.
+* **Censored cytonemes**, already present in the first frame or still present in the last, are flagged.
 
 ## Run it
 
@@ -74,8 +68,11 @@ tests/            checks against R (see below)
 ## Tests
 
 ```bash
-node webapp/tests/r_parity.test.js     # original mode vs the R output on the example data
+node webapp/tests/r_parity.test.js
 ```
+
+This developer check confirms that the core step and displacement calculations agree with the 2022 R
+pipeline on the example data. It uses an internal compatibility setting that is not offered in the app.
 
 `tests/stats_vs_R.js` prints the statistics for fixed inputs. The expected R values are listed at the end of
 the file: exact and tie-corrected Mann-Whitney, Kruskal-Wallis, Welch's t and LOESS all agree with R.
