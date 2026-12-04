@@ -1,4 +1,20 @@
 # Cytoneme_dynamics
+
+## Version 2
+
+* **[`fiji-plugin/`](fiji-plugin/)**: *Cytoneme Analyzer*, a Fiji/ImageJ plugin that replaces the macro toolset.
+  You get one control panel and a measurement table you can edit. IDs are sequential and never collide, and
+  sessions save automatically and can be resumed. Measuring the same frame twice replaces the earlier trace,
+  and a built-in Z projection removes the manual preparation step. Each trace also gets extra morphometrics:
+  tortuosity, direction and intensity. Install by dropping the jar into `Fiji.app/plugins`.
+* **[`webapp/`](webapp/)**: *Cytoneme Dynamics Analyzer*, a web page that replaces the RStudio step. Drop the
+  measurement files and get all the original graphs plus statistics and new dynamics plots. It runs in the
+  browser and nothing is uploaded. It reads both the new plugin files and the files of the original macro.
+* [`docs/DATA_FORMAT.md`](docs/DATA_FORMAT.md): the file format shared by the two tools.
+
+The original macro (`Cytoneme.ijm`) and R script are kept unchanged below for reproducibility of the 2022 protocol.
+
+## Version 1 (STAR Protocols 2022)
 This repository contains the Cytoneme Analysis tool file to be installed at Imagej/FIJI and the R pipeline analysis to convert the ImageJ/FIJI dataset file output into data spreadsheets and analysis graphs using R/RStudios
 
 Video Method S1: Installation of FIJI/ImageJ Cytoneme Analysis Tool video tutorial.

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Cytoneme Dynamics Analyzer</title>
+<meta name="description" content="Analyse cytoneme and filopodia measurements made in FIJI/ImageJ: dynamics parameters, statistics and publication figures, computed in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE work: a scientific analysis bench, dense and exact
+   IDEA a fluorescence microscope readout: dark field header, GFP-green signal, white bench below
+   PICTURE the live figures themselves; a small traced-cytoneme drawing marks the header
+   COLOUR white bench, ink #0f1a14, GFP green #0e8a43 for actions, series palette for groups
+   TYPE Public Sans throughout, weights for hierarchy
+   LAYOUT laptop: data + settings column left, tabbed figures right; phone: header, data, figures stacked */
+:root{color-scheme:light;--bg:#ffffff;--panel:#f3f6f4;--ink:#0f1a14;--muted:#56645c;--line:#dce3df;--accent:#0e8a43;--accent-ink:#ffffff;--accent-soft:#e3f4ea;--warn:#9a5200;--warn-soft:#fff3e0;--head:#08110d;--head-ink:#e9f2ec;--head-muted:#9fb3a7;--gfp:#3ee07f;
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;
+--grid:#e8ecea;--axis:#9aa6a0;--neg:#d6604d;--mid:#efefef;--pos:#2c7bb6;--fwd:#00a383;--rev:#f47230;--stall:#b9c0bd}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1311;--panel:#151c19;--ink:#e6eee9;--muted:#9baba2;--line:#29332e;--accent:#3ccf7a;--accent-ink:#04140a;--accent-soft:#143022;--warn:#ffb15c;--warn-soft:#2e2112;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--grid:#222b27;--axis:#5d6964;--neg:#e0705f;--mid:#383838;--pos:#4a98d6;--fwd:#00a888;--rev:#e76624;--stall:#5b6461}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1311;--panel:#151c19;--ink:#e6eee9;--muted:#9baba2;--line:#29332e;--accent:#3ccf7a;--accent-ink:#04140a;--accent-soft:#143022;--warn:#ffb15c;--warn-soft:#2e2112;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--grid:#222b27;--axis:#5d6964;--neg:#e0705f;--mid:#383838;--pos:#4a98d6;--fwd:#00a888;--rev:#e76624;--stall:#5b6461}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.gut{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{background:var(--head);color:var(--head-ink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+header h1{font-size:clamp(26px,3.4vw,38px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:700}
+header p{margin:0;color:var(--head-muted);max-width:68ch}
+header p b{color:var(--head-ink);font-weight:600}
+.motif{width:230px;height:96px}
+@media(max-width:640px){.motif{display:none}header{grid-template-columns:1fr}}
+.wrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;padding-block:24px 48px;max-width:1680px;margin:0 auto}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
+aside{display:flex;flex-direction:column;gap:18px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.box h2{font-size:15px;margin:0 0 10px;font-weight:700;letter-spacing:-.01em}
+.drop{border:2px dashed var(--axis);border-radius:10px;padding:18px 14px;text-align:center;background:var(--bg);transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop p{margin:0 0 10px;color:var(--muted)}
+.drop strong{color:var(--ink);display:block;font-size:16px;margin-bottom:4px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button,.btn{font:inherit;font-size:14px;font-weight:600;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px;cursor:pointer;min-height:38px;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary,.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.small{min-height:30px;padding:4px 9px;font-size:13px}
+button.icon{min-height:28px;padding:2px 7px;font-size:13px;font-weight:500}
+button:disabled{opacity:.5;cursor:default}
+input[type=file]{display:none}
+label{font-size:14px}
+.field{display:grid;gap:4px;margin-bottom:12px}
+.field>span{font-weight:600;font-size:13px}
+.field small,.hint{color:var(--muted);font-size:13px;line-height:1.4}
+select,input[type=text],input[type=number]{font:inherit;font-size:15px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);width:100%}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg label{display:flex;align-items:center;justify-content:center;padding:7px 6px;cursor:pointer;font-weight:600;font-size:13px;text-align:center;background:var(--bg)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--accent);color:var(--accent-ink)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.files{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.file{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;align-items:center}
+.file .nm{font-weight:600;font-size:13px;overflow-wrap:anywhere}
+.file .meta{grid-column:2/4;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr);gap:6px}
+.file .meta input{font-size:13px;padding:4px 7px}
+.file .tags{grid-column:2/4;font-size:12px;color:var(--muted)}
+.file .w{grid-column:1/4;font-size:12px;color:var(--warn);background:var(--warn-soft);border-radius:6px;padding:4px 7px}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:1px 5px;background:var(--accent-soft);color:var(--accent);margin-right:4px}
+.badge.old{background:var(--panel);color:var(--muted);border:1px solid var(--line)}
+.groups{display:flex;flex-direction:column;gap:6px}
+.grp{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 8px}
+.sw{width:14px;height:14px;border-radius:3px}
+.banner{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.warns{font-size:13px;color:var(--warn);background:var(--warn-soft);border-radius:8px;padding:10px 12px}
+.warns ul{margin:6px 0 0;padding-left:18px}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;margin-bottom:18px;position:sticky;top:0;background:var(--bg);z-index:5;padding-top:4px}
+nav.tabs button{flex:0 0 auto;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;white-space:nowrap;color:var(--muted);padding:10px 12px}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.panel{display:flex;flex-direction:column;gap:18px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}
+.toolbar .field{margin:0;min-width:160px}
+.card{margin:0;border:1px solid var(--line);border-radius:10px;padding:10px 10px 6px;background:var(--bg)}
+.plot{height:460px;width:100%}
+.plot.tall{height:auto;min-height:360px}
+.plot.short{height:320px}
+.card figcaption{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 4px 2px;font-size:13px;color:var(--muted)}
+.card figcaption .dl{display:flex;gap:6px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.grid3 .plot{height:300px}
+.stats{width:100%;border-collapse:collapse;font-size:14px}
+.stats th,.stats td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.stats th{font-weight:600;font-size:13px;color:var(--muted)}
+.stats td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto;max-width:100%}
+.sig{font-weight:700;color:var(--accent)}
+.note{font-size:13px;color:var(--muted);max-width:90ch}
+.lede{font-size:16px;max-width:80ch;margin:0}
+h3{font-size:18px;margin:6px 0 0;letter-spacing:-.01em}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:40px;text-align:center;color:var(--muted)}
+.methods{max-width:92ch}
+.methods p,.methods li{font-size:15px}
+.methods code{background:var(--panel);padding:1px 4px;border-radius:4px;font-size:13px}
+.methodtext{background:var(--panel);border-left:3px solid var(--accent);padding:12px 14px;border-radius:4px;font-size:15px}
+.progress{font-size:14px;color:var(--muted)}
+footer{border-top:1px solid var(--line);padding-block:20px;color:var(--muted);font-size:13px}
+footer a,.methods a{color:var(--accent)}
+@media(max-width:600px){.plot{height:380px}.stats{font-size:13px}.stats th,.stats td{padding:5px 4px}}
+</style>
+</head>
+<body>
+<header class="gut">
+  <div>
+    <h1>Cytoneme Dynamics Analyzer</h1>
+    <p>Drop the measurement files from the FIJI <b>Cytoneme Analyzer</b> plugin, or from the original Cytoneme macro, and get dynamics parameters, statistics and figures. <b>Your files are analysed in this browser and never uploaded.</b></p>
+  </div>
+  <svg class="motif" viewBox="0 0 230 96" aria-hidden="true">
+    <defs><radialGradient id="cellg" cx="80%" cy="100%" r="80%"><stop offset="0" stop-color="#3ee07f" stop-opacity=".55"/><stop offset="1" stop-color="#3ee07f" stop-opacity=".05"/></radialGradient></defs>
+    <path d="M150 96 C155 70 180 58 230 56 L230 96 Z" fill="url(#cellg)" stroke="#3ee07f" stroke-opacity=".7"/>
+    <g fill="none" stroke="#3ee07f" stroke-linecap="round" stroke-width="1.6" stroke-opacity=".8">
+      <path d="M160 78 C130 70 105 62 70 60"/><path d="M168 70 C150 50 128 34 96 18"/><path d="M182 62 C178 40 170 22 160 6"/>
+      <path d="M156 88 C120 88 80 92 30 86"/><path d="M200 58 C204 40 212 24 222 10"/>
+    </g>
+    <path d="M168 70 C150 50 128 34 96 18" fill="none" stroke="#ffffff" stroke-width="1" stroke-dasharray="3 3"/>
+    <circle cx="168" cy="70" r="3.5" fill="#08110d" stroke="#ffffff" stroke-width="1.5"/><circle cx="96" cy="18" r="3.5" fill="#ffffff"/>
+    <text x="100" y="12" fill="#9fb3a7" font-size="10" font-family="Public Sans, sans-serif" text-anchor="end">tip</text>
+  </svg>
+</header>
+
+<div class="wrap gut">
+  <aside>
+    <section class="box" aria-labelledby="h-data">
+      <h2 id="h-data">1 · Measurement files</h2>
+      <div class="drop" id="drop">
+        <strong>Drop files or folders here</strong>
+        <p>CSV from the plugin, or the macro's <code>Group_Sample_N</code> files. Folders named by group work too.</p>
+        <div class="btns">
+          <label class="btn primary" for="fileIn">Choose files</label>
+          <label class="btn" for="dirIn">Choose folder</label>
+        </div>
+        <input type="file" id="fileIn" multiple>
+        <input type="file" id="dirIn" webkitdirectory multiple>
+      </div>
+      <div class="files" id="files"></div>
+    </section>
+
+    <section class="box" aria-labelledby="h-groups" id="groupBox">
+      <h2 id="h-groups">2 · Group order and colours</h2>
+      <div class="groups" id="groups"></div>
+      <p class="hint" style="margin:8px 0 0">Rename a group by editing it on its files above.</p>
+    </section>
+
+    <section class="box" aria-labelledby="h-set">
+      <h2 id="h-set">3 · Settings</h2>
+      <div class="field">
+        <span>Calculation</span>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="mode" value="corrected" id="modeC" checked>Corrected</label>
+          <label><input type="radio" name="mode" value="original" id="modeO">Original script</label>
+        </div>
+        <small id="modeHint"></small>
+      </div>
+      <div class="field">
+        <span>Stall threshold</span>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="stallMode" value="relative" id="stallRel" checked>× mean step</label>
+          <label><input type="radio" name="stallMode" value="absolute" id="stallAbsR">Fixed length</label>
+        </div>
+      </div>
+      <div class="field" id="factorField">
+        <span>Stall factor: <output id="factorOut">0.50</output></span>
+        <input type="range" id="factor" min="0.05" max="1" step="0.05" value="0.5">
+        <small>A step counts as a stall when |step| ≤ factor × the cytoneme's mean |step| (FACTOR_STALL in the R script).</small>
+      </div>
+      <div class="field" id="absField" hidden>
+        <span>Stall when |step| ≤</span>
+        <input type="number" id="stallAbs" min="0" step="0.05" value="0.5">
+        <small>In length units, the same for every cytoneme.</small>
+      </div>
+      <div class="row2">
+        <label class="field"><span>Length unit</span><input type="text" id="uLen" value="µm"></label>
+        <label class="field"><span>Time unit</span><input type="text" id="uTime" value="min"></label>
+      </div>
+      <div class="row2">
+        <label class="field"><span>Group colours</span><select id="palette"><option value="default">Distinct</option><option value="viridis">Viridis (as in paper)</option></select></label>
+        <label class="field"><span>Correlation</span><select id="corrMethod"><option value="pearson">Pearson</option><option value="spearman">Spearman</option></select></label>
+      </div>
+    </section>
+    <div id="warns"></div>
+  </aside>
+
+  <main>
+    <div id="banner"></div>
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+    <div id="panels"></div>
+  </main>
+</div>
+<footer class="gut">
+  Based on Barbosa &amp; Kornberg (2022) Protocol for ex vivo time lapse imaging of <i>Drosophila melanogaster</i> cytonemes. STAR Protocols 3, 101138. <a href="https://doi.org/10.1016/j.xpro.2022.101138">doi:10.1016/j.xpro.2022.101138</a> · Code: <a href="https://github.com/gbarbosabio/Cytoneme_dynamics">github.com/gbarbosabio/Cytoneme_dynamics</a>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jstat/1.9.6/jstat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="js/parse.js"></script>
+<script src="js/analysis.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/plots.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
